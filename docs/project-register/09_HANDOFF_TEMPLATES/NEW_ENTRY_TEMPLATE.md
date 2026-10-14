@@ -1,0 +1,24 @@
+# НОВ ЗАПИС — копирай и попълни (без презаписване)
+- **entry_id:** GOR-YYYYMMDD-0001
+- **timestamp_iso8601:** YYYY-MM-DDTHH:MM:SS+03:00
+- **author_name:** 
+- **author_role/tool:** 
+- **requested_by:** 
+- **task_id:** 
+- **component_id:** 
+- **action_type:** proposal / research / code_change / test / audit / decision / release
+- **starting_version_or_commit:** 
+- **changed_files:** 
+- **description_of_work:** 
+- **outcome:** 
+- **tests_executed_and_commands:** 
+- **observed_results:** 
+- **evidence_paths_or_urls:** 
+- **evidence_sha256:** 
+- **limitations_and_known_risks:** 
+- **status:** DRAFT / REPORTED / VERIFIED / ACCEPTED / REJECTED
+- **independent_reviewer:** 
+- **review_date:** 
+- **owner_approval:** pending / accepted / rejected
+- **related_entry_ids:** 
+- **next_action:**
