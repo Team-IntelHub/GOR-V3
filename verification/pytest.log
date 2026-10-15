@@ -1,0 +1,76 @@
+...........................ssssssssss...........................ssssssss [ 23%]
+ssssssssssss...................................ssssssssssssssss......... [ 46%]
+........................................................................ [ 69%]
+........................................................................ [ 93%]
+.................FFFF                                                    [100%]
+=================================== FAILURES ===================================
+____ ProjectPolicyTests.test_participation_override_rejected_by_coordinator ____
+
+self = <tests.test_verifier_policy_binding.ProjectPolicyTests testMethod=test_participation_override_rejected_by_coordinator>
+
+    def setUp(self):
+        # Only the original and this task's explicitly isolated exports may be edited.
+>       self.assertIn(ROOT.parent, [Path('/var/lib/wkb-remote/gor-m105-verifier-20261011-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-strategy-20261012-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-performance-20261012-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-binance-20261012-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-stream-20261012-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-simulation-20261012-work'),
+                                   Path('/workspace/scratch/7cb6e8befa3b')])
+E       AssertionError: PosixPath('/workspace/scratch/3349b9fa3fa6/gor-archive-review') not found in [PosixPath('/var/lib/wkb-remote/gor-m105-verifier-20261011-work'), PosixPath('/var/lib/wkb-remote/gor-m105-strategy-20261012-work'), PosixPath('/var/lib/wkb-remote/gor-m105-performance-20261012-work'), PosixPath('/var/lib/wkb-remote/gor-m105-binance-20261012-work'), PosixPath('/var/lib/wkb-remote/gor-m105-stream-20261012-work'), PosixPath('/var/lib/wkb-remote/gor-m105-simulation-20261012-work'), PosixPath('/workspace/scratch/7cb6e8befa3b')]
+
+tests/test_verifier_policy_binding.py:19: AssertionError
+_______ ProjectPolicyTests.test_policy_aba_cannot_validate_unpinned_kyc ________
+
+self = <tests.test_verifier_policy_binding.ProjectPolicyTests testMethod=test_policy_aba_cannot_validate_unpinned_kyc>
+
+    def setUp(self):
+        # Only the original and this task's explicitly isolated exports may be edited.
+>       self.assertIn(ROOT.parent, [Path('/var/lib/wkb-remote/gor-m105-verifier-20261011-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-strategy-20261012-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-performance-20261012-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-binance-20261012-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-stream-20261012-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-simulation-20261012-work'),
+                                   Path('/workspace/scratch/7cb6e8befa3b')])
+E       AssertionError: PosixPath('/workspace/scratch/3349b9fa3fa6/gor-archive-review') not found in [PosixPath('/var/lib/wkb-remote/gor-m105-verifier-20261011-work'), PosixPath('/var/lib/wkb-remote/gor-m105-strategy-20261012-work'), PosixPath('/var/lib/wkb-remote/gor-m105-performance-20261012-work'), PosixPath('/var/lib/wkb-remote/gor-m105-binance-20261012-work'), PosixPath('/var/lib/wkb-remote/gor-m105-stream-20261012-work'), PosixPath('/var/lib/wkb-remote/gor-m105-simulation-20261012-work'), PosixPath('/workspace/scratch/7cb6e8befa3b')]
+
+tests/test_verifier_policy_binding.py:19: AssertionError
+_______ ProjectPolicyTests.test_reserve_override_rejected_by_coordinator _______
+
+self = <tests.test_verifier_policy_binding.ProjectPolicyTests testMethod=test_reserve_override_rejected_by_coordinator>
+
+    def setUp(self):
+        # Only the original and this task's explicitly isolated exports may be edited.
+>       self.assertIn(ROOT.parent, [Path('/var/lib/wkb-remote/gor-m105-verifier-20261011-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-strategy-20261012-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-performance-20261012-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-binance-20261012-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-stream-20261012-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-simulation-20261012-work'),
+                                   Path('/workspace/scratch/7cb6e8befa3b')])
+E       AssertionError: PosixPath('/workspace/scratch/3349b9fa3fa6/gor-archive-review') not found in [PosixPath('/var/lib/wkb-remote/gor-m105-verifier-20261011-work'), PosixPath('/var/lib/wkb-remote/gor-m105-strategy-20261012-work'), PosixPath('/var/lib/wkb-remote/gor-m105-performance-20261012-work'), PosixPath('/var/lib/wkb-remote/gor-m105-binance-20261012-work'), PosixPath('/var/lib/wkb-remote/gor-m105-stream-20261012-work'), PosixPath('/var/lib/wkb-remote/gor-m105-simulation-20261012-work'), PosixPath('/workspace/scratch/7cb6e8befa3b')]
+
+tests/test_verifier_policy_binding.py:19: AssertionError
+__________ ProjectPolicyTests.test_unconfigured_project_kyc_rejected ___________
+
+self = <tests.test_verifier_policy_binding.ProjectPolicyTests testMethod=test_unconfigured_project_kyc_rejected>
+
+    def setUp(self):
+        # Only the original and this task's explicitly isolated exports may be edited.
+>       self.assertIn(ROOT.parent, [Path('/var/lib/wkb-remote/gor-m105-verifier-20261011-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-strategy-20261012-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-performance-20261012-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-binance-20261012-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-stream-20261012-work'),
+                                   Path('/var/lib/wkb-remote/gor-m105-simulation-20261012-work'),
+                                   Path('/workspace/scratch/7cb6e8befa3b')])
+E       AssertionError: PosixPath('/workspace/scratch/3349b9fa3fa6/gor-archive-review') not found in [PosixPath('/var/lib/wkb-remote/gor-m105-verifier-20261011-work'), PosixPath('/var/lib/wkb-remote/gor-m105-strategy-20261012-work'), PosixPath('/var/lib/wkb-remote/gor-m105-performance-20261012-work'), PosixPath('/var/lib/wkb-remote/gor-m105-binance-20261012-work'), PosixPath('/var/lib/wkb-remote/gor-m105-stream-20261012-work'), PosixPath('/var/lib/wkb-remote/gor-m105-simulation-20261012-work'), PosixPath('/workspace/scratch/7cb6e8befa3b')]
+
+tests/test_verifier_policy_binding.py:19: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_verifier_policy_binding.py::ProjectPolicyTests::test_participation_override_rejected_by_coordinator
+FAILED tests/test_verifier_policy_binding.py::ProjectPolicyTests::test_policy_aba_cannot_validate_unpinned_kyc
+FAILED tests/test_verifier_policy_binding.py::ProjectPolicyTests::test_reserve_override_rejected_by_coordinator
+FAILED tests/test_verifier_policy_binding.py::ProjectPolicyTests::test_unconfigured_project_kyc_rejected
+4 failed, 259 passed, 46 skipped in 2.45s

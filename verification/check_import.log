@@ -1,0 +1,58 @@
+PASS: 134 imported file SHA256 matches
+Historical check_m1_05_candidate.py targets an earlier checkpoint; see README_IMPORT_BG.md.
+test_LA01_LA02_late_stored_but_old_selected_input_unchanged (tests.test_m1_05_historical.HistoricalTests.test_LA01_LA02_late_stored_but_old_selected_input_unchanged) ... ok
+test_LA03_exact_visibility_boundary (tests.test_m1_05_historical.HistoricalTests.test_LA03_exact_visibility_boundary) ... ok
+test_LA04_delayed_correction_preserves_old_hash (tests.test_m1_05_historical.HistoricalTests.test_LA04_delayed_correction_preserves_old_hash) ... ok
+test_MUT01_source_time_leakage_negative_control (tests.test_m1_05_historical.HistoricalTests.test_MUT01_source_time_leakage_negative_control) ... ok
+test_adapter_rejects_read_committed_before_reading_tables (tests.test_m1_05_historical.HistoricalTests.test_adapter_rejects_read_committed_before_reading_tables) ... ok
+test_all_arrival_permutations_have_same_input_hash (tests.test_m1_05_historical.HistoricalTests.test_all_arrival_permutations_have_same_input_hash) ... ok
+test_ambiguous_normalized_versions_rejected (tests.test_m1_05_historical.HistoricalTests.test_ambiguous_normalized_versions_rejected) ... ok
+test_backwards_correction_visibility_rejected (tests.test_m1_05_historical.HistoricalTests.test_backwards_correction_visibility_rejected) ... ok
+test_broken_chain_fails_only_once_correction_eligible (tests.test_m1_05_historical.HistoricalTests.test_broken_chain_fails_only_once_correction_eligible) ... ok
+test_cycle_and_self_link_rejected (tests.test_m1_05_historical.HistoricalTests.test_cycle_and_self_link_rejected) ... ok
+test_each_visibility_clock_is_required (tests.test_m1_05_historical.HistoricalTests.test_each_visibility_clock_is_required) ... ok
+test_equivalent_timezone_cutoffs (tests.test_m1_05_historical.HistoricalTests.test_equivalent_timezone_cutoffs) ... ok
+test_exact_duplicate_is_idempotent_but_ordering_collision_rejected (tests.test_m1_05_historical.HistoricalTests.test_exact_duplicate_is_idempotent_but_ordering_collision_rejected) ... ok
+test_explicit_priority_and_raw_identity_required (tests.test_m1_05_historical.HistoricalTests.test_explicit_priority_and_raw_identity_required) ... ok
+test_fixed_scale_full_numeric_range_and_context_independence (tests.test_m1_05_historical.HistoricalTests.test_fixed_scale_full_numeric_range_and_context_independence) ... ok
+test_float_nested_float_and_precision_loss_rejected (tests.test_m1_05_historical.HistoricalTests.test_float_nested_float_and_precision_loss_rejected) ... ok
+test_fork_rejected_at_eligibility_boundary (tests.test_m1_05_historical.HistoricalTests.test_fork_rejected_at_eligibility_boundary) ... ok
+test_incompatible_correction_identity_rejected (tests.test_m1_05_historical.HistoricalTests.test_incompatible_correction_identity_rejected) ... ok
+test_invalid_cutoffs (tests.test_m1_05_historical.HistoricalTests.test_invalid_cutoffs) ... ok
+test_invalid_record_timestamps (tests.test_m1_05_historical.HistoricalTests.test_invalid_record_timestamps) ... ok
+test_kline_closure_boundary (tests.test_m1_05_historical.HistoricalTests.test_kline_closure_boundary) ... ok
+test_no_inferred_same_instrument_or_same_bar_correction (tests.test_m1_05_historical.HistoricalTests.test_no_inferred_same_instrument_or_same_bar_correction) ... ok
+test_normalizer_processing_lag_delays_correction (tests.test_m1_05_historical.HistoricalTests.test_normalizer_processing_lag_delays_correction) ... ok
+test_technical_ingestion_time_excluded_and_result_is_immutable (tests.test_m1_05_historical.HistoricalTests.test_technical_ingestion_time_excluded_and_result_is_immutable) ... ok
+test_ties_use_spec_payload_hash_not_arrival_order (tests.test_m1_05_historical.HistoricalTests.test_ties_use_spec_payload_hash_not_arrival_order) ... ok
+test_transitive_chain_removes_all_ancestors (tests.test_m1_05_historical.HistoricalTests.test_transitive_chain_removes_all_ancestors) ... ok
+test_autocommit_rejected_before_any_sql (tests.test_m1_05_transaction_guard.TransactionGuardTests.test_autocommit_rejected_before_any_sql) ... ok
+test_explicit_transaction_can_read_empty_snapshot (tests.test_m1_05_transaction_guard.TransactionGuardTests.test_explicit_transaction_can_read_empty_snapshot) ... ok
+test_bad_ohlc_refused (scripts.test_m1_03_normalization.Rules.test_bad_ohlc_refused) ... ok
+test_before_raw_availability_refused (scripts.test_m1_03_normalization.Rules.test_before_raw_availability_refused) ... ok
+test_closed_bar (scripts.test_m1_03_normalization.Rules.test_closed_bar) ... ok
+test_closed_boundary_needs_grace (scripts.test_m1_03_normalization.Rules.test_closed_boundary_needs_grace) ... ok
+test_crossed_quote_refused (scripts.test_m1_03_normalization.Rules.test_crossed_quote_refused) ... ok
+test_decimal_float_refused (scripts.test_m1_03_normalization.Rules.test_decimal_float_refused) ... ok
+test_decimal_nan_refused (scripts.test_m1_03_normalization.Rules.test_decimal_nan_refused) ... ok
+test_future_response_refused (scripts.test_m1_03_normalization.Rules.test_future_response_refused) ... ok
+test_hash_tamper_refused (scripts.test_m1_03_normalization.Rules.test_hash_tamper_refused) ... ok
+test_missing_response_cannot_prove_closure (scripts.test_m1_03_normalization.Rules.test_missing_response_cannot_prove_closure) ... ok
+test_negative_volume_refused (scripts.test_m1_03_normalization.Rules.test_negative_volume_refused) ... ok
+test_old_partial_never_becomes_final (scripts.test_m1_03_normalization.Rules.test_old_partial_never_becomes_final) ... ok
+test_orderbook_source_time_and_depth (scripts.test_m1_03_normalization.Rules.test_orderbook_source_time_and_depth) ... ok
+test_precision_loss_refused (scripts.test_m1_03_normalization.Rules.test_precision_loss_refused) ... ok
+test_quote_units_and_unknown_source_time (scripts.test_m1_03_normalization.Rules.test_quote_units_and_unknown_source_time) ... ok
+test_source_time_not_fabricated (scripts.test_m1_03_normalization.Rules.test_source_time_not_fabricated) ... ok
+test_unaligned_bar_refused (scripts.test_m1_03_normalization.Rules.test_unaligned_bar_refused) ... ok
+test_universe_is_single_instrument (scripts.test_m1_03_normalization.Rules.test_universe_is_single_instrument) ... ok
+test_universe_unknown_status_refused (scripts.test_m1_03_normalization.Rules.test_universe_unknown_status_refused) ... ok
+test_unsorted_book_refused (scripts.test_m1_03_normalization.Rules.test_unsorted_book_refused) ... ok
+test_versioned_id_stable_despite_processing_delay (scripts.test_m1_03_normalization.Rules.test_versioned_id_stable_despite_processing_delay) ... ok
+test_wrong_instrument_refused (scripts.test_m1_03_normalization.Rules.test_wrong_instrument_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 50 tests in 0.079s
+
+OK
+Scope: offline regressions only; PostgreSQL/live integration and Verified Core acceptance NOT_RUN.

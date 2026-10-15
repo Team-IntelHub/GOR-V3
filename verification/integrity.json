@@ -1,0 +1,27 @@
+{
+  "original_manifest_verified": 965,
+  "task17_executed_source_verified": 121,
+  "historical_baseline_changed_paths": [
+    "config/evaluation.yaml",
+    "config/risk.yaml",
+    "pyproject.toml",
+    "src/gor/storage/raw_ingest.py"
+  ],
+  "source_import_files": 134,
+  "archive_unsafe_members": [],
+  "credential_pattern_hits": [],
+  "credential_scan_limit": "Heuristic patterns only; not proof of absence",
+  "offline_test_passed": 50,
+  "postgres_integration": "NOT_RUN",
+  "pytest_passed": 259,
+  "pytest_skipped": 46,
+  "pytest_failed": 4,
+  "pytest_failure_cause": "test_verifier_policy_binding.py hardcoded parent directory guard rejects current isolated path before test body",
+  "current_import_runner": "134 file hashes + 50 offline tests PASS",
+  "portable_pytest_passed": 263,
+  "portable_pytest_skipped": 46,
+  "portable_pytest_failed": 0,
+  "portable_targeted_passed": 4,
+  "ownership_negative_control": "PASS: rejection with unchanged config",
+  "original_source_modified": false
+}

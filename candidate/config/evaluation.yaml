@@ -1,0 +1,19 @@
+# Spec v1.1 §11 — pre-registered Measurable Edge protocol. Any change restarts the period.
+version: "eval-1.1.0"
+frozen: false
+min_observation_weeks: 8
+min_independent_signals: 30
+independence: {same_instrument_same_detector_min_gap_hours: 24}
+benchmarks: [cash_usd_0pct, btc_hold, parking_usdc_lending]
+risk_limits: {max_drawdown_pct_nav: "0.10"}
+uncertainty: {method: block_bootstrap_daily_excess_return, block_days: 5, confidence: "0.95"}
+statuses: [NOT_STARTED, IN_EVALUATION, EDGE_NOT_YET_PROVEN, EDGE_SUPPORTED, EDGE_REJECTED, INVALID_RUN]
+
+# Task14 reference-only benchmark; not an executable market fill model.
+btc_hold_model:
+  version: "btc-reference-hold-0.1.0"
+  quote_max_age_ms: 120000
+  evidence_max_age_ms: 120000
+  price_model: top_ask_then_bid
+  fee_model: explicit_taker
+  capital_flows: one_initial_usd

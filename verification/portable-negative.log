@@ -1,0 +1,26 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______ ProjectPolicyTests.test_reserve_override_rejected_by_coordinator _______
+
+self = <tests.test_verifier_policy_binding.ProjectPolicyTests testMethod=test_reserve_override_rejected_by_coordinator>
+
+    def setUp(self):
+        # Explicit disposable copy created by run_portable_tests.py only.
+        import os
+        marker = ROOT / '.owned-test-copy'
+        self.assertEqual(ROOT, Path(os.environ.get('GOR_PORTABLE_TEST_ROOT', '/nonexistent')))
+        self.assertFalse(marker.is_symlink())
+        self.assertEqual(marker.stat().st_uid, os.getuid())
+        self.assertEqual(marker.stat().st_mode & 0o777, 0o600)
+        expected = os.environ.get('GOR_PORTABLE_TEST_TOKEN', '')
+        self.assertTrue(len(expected) == 64)
+>       self.assertEqual(marker.read_text(), expected)
+E       AssertionError: 'ceac7f483fd998b4207e0d3b91fce9b65bc98951c8fbea1171bceb6b28a9f7a7' != '0000000000000000000000000000000000000000000000000000000000000000'
+E       - ceac7f483fd998b4207e0d3b91fce9b65bc98951c8fbea1171bceb6b28a9f7a7
+E       + 0000000000000000000000000000000000000000000000000000000000000000
+
+tests/test_verifier_policy_binding.py:27: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_verifier_policy_binding.py::ProjectPolicyTests::test_reserve_override_rejected_by_coordinator
+1 failed in 0.16s
+PASS negative control: mismatched ownership token rejected; config bytes unchanged.

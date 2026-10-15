@@ -1,0 +1,23 @@
+# Spec v1.1 §8 — initial engineering limits, not investment optima.
+version: "risk-1.1.0"
+jurisdiction: EU-BG
+account_type: retail
+kyc_level: {}            # per venue, filled before M3
+capital:
+  virtual_starting_cash_usd: "1000.00"
+  min_cash_reserve_pct: "0.20"
+  max_per_strategy_pct: "0.25"
+  max_committed_usd: "800.00"
+leverage: 1
+paper_derivatives_enabled: false          # unlocked only by the funding module (§9.6)
+locked_modules: [funding_carry]
+hard_stop_new_entries_on: [FEED_UNRELIABLE, LEDGER_CHECK_FAILED]
+max_drawdown_pct_nav: "0.10"
+
+# Task13 engineering test defaults; not calibrated or approved live strategy limits.
+exit_rules:
+  version: "paper-exit-rules-0.1.0"
+  time_stop_seconds: 3600
+  max_loss_pct: "0.02"
+  min_edge: "0"
+  evidence_max_age_ms: 120000

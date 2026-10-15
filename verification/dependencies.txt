@@ -1,0 +1,17 @@
+annotated-types==0.8.0
+greenlet==3.5.6
+iniconfig==2.3.1
+packaging==26.3
+pluggy==1.7.0
+psycopg==3.2.3
+psycopg-binary==3.2.3
+pydantic==2.14.1
+pydantic-settings==2.7.1
+pydantic_core==2.50.1
+pytest==8.3.4
+python-dotenv==1.2.4
+PyYAML==6.0.2
+SQLAlchemy==2.0.36
+typing-inspection==0.4.4
+typing_extensions==4.16.0
+websockets==16.0
