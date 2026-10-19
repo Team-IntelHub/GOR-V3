@@ -1,0 +1,6 @@
+task_id,title,assigned_to,reviewer,priority,status,depends_on,acceptance,reference
+GOR-TEAM-001,Инвентаризация към Verified Core,неопределен,Data Analyst,P0,PLANNED,,Mapping към CORE-01..07 и baseline SHA256,WP-01
+GOR-CORE-001,Установяване на независим baseline,неопределен,Data Analyst,P0,PLANNED,GOR-TEAM-001,Reproducible CI + PostgreSQL regression,WP-01
+GOR-DX-001,Проверка на DEX договори и reorg,неопределен,Data Analyst,P1,PLANNED,GOR-TEAM-001,Verified contracts and persisted reorg corrections,WP-02
+GOR-PAPER-001,Единен автономен paper pipeline,неопределен,Data Analyst,P1,PLANNED,GOR-CORE-001,0 real orders and consistent paper ledger,WP-05
+GOR-LEARN-001,Изолиран train/validate/deploy pipeline,неопределен,Data Analyst,P2,PLANNED,GOR-PAPER-001,No leakage + rollback + human approval,WP-06
