@@ -65,10 +65,27 @@ def bookcheck(b):
     if (ask-bid)/mid>CONFIG['max_spread']: raise ValueError('spread_too_wide')
     return mid
 
+def valid_epoch(value):
+    try:
+        return isinstance(value,(int,float)) and not isinstance(value,bool) and math.isfinite(value)
+    except OverflowError:
+        return False
+
 def evaluate(symbol,rows,b,rule,now,capital):
+    if not valid_epoch(now): raise ValueError('invalid_evaluation_time')
     d={'symbol':symbol,'epoch':now,'action':'WAIT'}
     try: mid=bookcheck(b)
     except ValueError as ex: return dict(d,reason=str(ex))
+    if not isinstance(rows,(list,tuple)):
+        return dict(d,reason='invalid_history_time')
+    previous=None
+    for row in rows:
+        if not isinstance(row,(list,tuple)) or len(row)!=2:
+            return dict(d,reason='invalid_history_time')
+        timestamp=row[0]
+        if not valid_epoch(timestamp) or timestamp>now or (previous is not None and timestamp<previous):
+            return dict(d,reason='invalid_history_time')
+        previous=timestamp
     recent=[r for r in rows if now-r[0]<=CONFIG['history_s']]
     fast=[r for r in recent if now-r[0]<=CONFIG['fast_s']]
     if len(recent)<10 or recent[-1][0]-recent[0][0]<CONFIG['warmup_s'] or len(fast)<2:
