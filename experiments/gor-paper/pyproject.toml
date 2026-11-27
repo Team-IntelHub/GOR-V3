@@ -1,0 +1,32 @@
+[project]
+name = "global-opportunity-radar"
+version = "0.1.0"
+description = "Global Opportunity Radar V3 — MVP (paper only, no live trading)"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi==0.115.6",
+  "uvicorn==0.34.0",
+  "sqlalchemy==2.0.36",
+  "psycopg[binary]==3.2.3",
+  "alembic==1.14.0",
+  "pydantic-settings==2.7.1",
+  "pyyaml==6.0.2",
+  "websockets==16.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest==8.3.4", "httpx==0.28.1", "hypothesis==6.123.2"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+  "db: requires PostgreSQL (GOR_TEST_ADMIN_URL)",
+]

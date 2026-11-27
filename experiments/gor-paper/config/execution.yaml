@@ -1,0 +1,8 @@
+# Spec v1.1 §9.2 — conservative paper fill model.
+version: "exec-1.1.0"
+latency_ms: 500
+order_ttl_seconds: 60
+participation_cap: "0.10"        # share of visible depth inside the slippage band
+slippage_band_bps: 50
+max_fills_per_order_per_snapshot: 1
+fill_price_source: orderbook_only # never last trade
