@@ -1,0 +1,8 @@
+# Spec v1.1 §7 — parameters are placeholders until M2; frozen before the evaluation period.
+version: "detectors-1.1.0"
+D1_volume_anomaly:   {eligibility: EXECUTABLE_CANDIDATE, interval: 5m, z_threshold: "4.0", min_usd_volume: "50000"}
+D2_price_accel:      {eligibility: EXECUTABLE_CANDIDATE, windows_min: [5, 15, 60], min_history_bars: 288}
+D3_new_instrument:   {eligibility: EXECUTABLE_CANDIDATE}
+D4_funding_basis:    {eligibility: DISCOVERY_ONLY, normalize_by_actual_interval: true}
+D5_events:           {eligibility: DISCOVERY_ONLY, official_sources_only: true,
+                      risk_block_types: [exploit, shutdown, delisting, deposit_withdrawal_suspension]}

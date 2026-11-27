@@ -1,0 +1,22 @@
+# Spec v1.1 §13/§14 — reachability measured from the VPS (evidence/M1-01/connectivity_report.json).
+version: "sources-1.2.0"
+vps: {host: srv1454031, egress_country: DE, egress_city: Frankfurt am Main, org: "AS47583 Hostinger", ntp_synchronized: true}
+evidence: {report: evidence/M1-01/connectivity_report.json,
+           report_sha256: 341ba71abcd513b2e8bc6a819c7188205ebf3a85a9b518aa7ec0a813e3af594c,
+           probe_version: m1-01-probe-1.1.0, checked_at: "2026-10-08T16:45:45Z"}
+sources:
+  bybit_spot:          {kind: exchange_spot, source_priority: 10, reachable: true, role: primary_candidate,
+                        event_time: {quote: time, orderbook: result.ts, klines: start+interval}, latency_ms_median: 174}
+  okx_spot:            {kind: exchange_spot, source_priority: 20, reachable: true, role: secondary_candidate,
+                        event_time: {quote: ts, orderbook: ts, klines: "ts+bar, confirm flag"}, latency_ms_median: 284}
+  coinbase_exchange:   {kind: exchange_spot, source_priority: 30, reachable: true,
+                        caveats: ["REST candles lag ~3 min", "level=2 book ~1 MB per poll"]}
+  kraken_spot:         {kind: exchange_spot, source_priority: 40, reachable: true,
+                        caveats: ["server time 1 s resolution", "Ticker has no timestamp"]}
+  binance_spot:        {kind: exchange_spot, source_priority: 50, reachable: true,
+                        caveats: ["REST quote/depth have no event time; WS required for source_event_at"]}
+  binance_data_mirror: {kind: exchange_spot, source_priority: 60, reachable: true, caveats: ["~1 s latency from VPS"]}
+  defillama:           {kind: defi, source_priority: 70, reachable: true, caveats: ["~9 MB snapshot, no per-row event time"]}
+  defillama_yields:    {kind: defi, source_priority: 80, reachable: true, caveats: ["~11 MB snapshot, no per-row event time"]}
+notes:
+  - "Cowork analysis sandbox: all public market APIs blocked by org policy (control run, BLOCKED). Collector runs on the VPS."

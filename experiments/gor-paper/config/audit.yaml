@@ -1,0 +1,4 @@
+# Spec v1.1 §10/§11 — frozen (hash recorded in manifest) before the evaluation period.
+version: "audit-1.1.0-draft"
+frozen: false
+qualifying_opportunity: null    # to be defined and frozen before the first evaluation period
