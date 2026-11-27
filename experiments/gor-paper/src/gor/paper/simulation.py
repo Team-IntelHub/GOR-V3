@@ -14,6 +14,7 @@ import yaml
 from gor.core.canonical import canonical_json
 from gor.core.ids import deterministic_id
 from gor.core.clock import ensure_utc
+from gor.core.instruments import instrument
 from gor.verification.spot import VerificationIntegrityError, _number
 
 PROFILE = 'paper_simulation.json'
@@ -58,9 +59,10 @@ def load_settings(root, hashes):
         raw=read(PROFILE).decode();p=json.loads(raw)
         if canonical_json(p)!=raw or set(p)!=set(DEFAULT_PROFILE):
             raise VerificationIntegrityError('exact canonical simulation profile required')
-        for key in ('contract','mode','real_orders_enabled','real_account_kyc','venue','symbol','fee_source','fx_source','quote_max_age_ms','evidence_max_age_ms'):
+        for key in ('contract','mode','real_orders_enabled','real_account_kyc','venue','fee_source','fx_source','quote_max_age_ms','evidence_max_age_ms'):
             if type(p[key]) is not type(DEFAULT_PROFILE[key]) or p[key]!=DEFAULT_PROFILE[key]:
                 raise VerificationIntegrityError('unsupported simulation profile: '+key)
+        instrument(p['symbol'])
         with localcontext() as ctx:
             ctx.prec=60
             cash=_number(p['initial_cash_usd'],positive=True)
@@ -85,8 +87,9 @@ def bind_assumptions(obj, profile, profile_hash):
     """Bind economic assumptions as well as the paper identity to their artifact."""
     try:
         req=obj['request'];p=obj['policy'];fee=obj['fees'];fx=obj['fx'];a=obj['availability'];risk=obj['risk']
+        identity=instrument(profile['symbol'])
         checks=[req['venue']==profile['venue'],req['symbol']==profile['symbol'],
-            req['instrument_type']=='spot',req['base_asset']=='BTC',req['quote_ccy']=='USDT',
+            req['instrument_type']=='spot',req['base_asset']==identity['base_asset'],req['quote_ccy']==identity['quote_asset'],
             p['account_type']=='paper',p['kyc_level']=='SIMULATED_NO_ACCOUNT',
             p['account_tier']=='SIMULATED',a['account_type']=='paper',
             a['kyc_level']=='SIMULATED_NO_ACCOUNT',a['allowed'] is True,
@@ -114,7 +117,8 @@ def entry_evidence(root, hashes, snapshot, *, at, notional_usd):
         at=ensure_utc(at);cash=Decimal(profile['initial_cash_usd'])
         _number(notional_usd,positive=True)
         digest=hashes[PROFILE];cap=risk['capital'];iid=str(snapshot['instrument_id']);sid=str(snapshot['snapshot_id'])
-        expected_iid=str(deterministic_id('instrument',dict(venue='binance',symbol='BTCUSDT',type='spot')))
+        identity=instrument(profile['symbol'])
+        expected_iid=str(deterministic_id('instrument',dict(venue=identity['venue'],symbol=identity['symbol'],type=identity['instrument_type'])))
         if iid!=expected_iid:raise VerificationIntegrityError('paper snapshot instrument mismatch')
         provenance=dict(available_at=at,valid_until=at+timedelta(seconds=120),
                         source_ref='paper-assumption:'+digest,source_sha256=digest)
@@ -122,8 +126,8 @@ def entry_evidence(root, hashes, snapshot, *, at, notional_usd):
         maximum=cash*Decimal(cap['max_per_strategy_pct'])
         obj=dict(contract='gor-spot-verification-inputs-v1',evaluated_at=at,
             request=dict(signal_id=str(deterministic_id('signal',dict(profile=digest,snapshot=sid,at=at,notional=notional_usd))),
-                signal_observed_at=at,instrument_id=iid,venue='binance',symbol='BTCUSDT',
-                instrument_type='spot',base_asset='BTC',quote_ccy='USDT',side='BUY',
+                signal_observed_at=at,instrument_id=iid,venue=identity['venue'],symbol=identity['symbol'],
+                instrument_type=identity['instrument_type'],base_asset=identity['base_asset'],quote_ccy=identity['quote_asset'],side='BUY',
                 eligibility='EXECUTABLE_CANDIDATE',notional_usd=notional_usd,entry_snapshot_id=sid,exit_snapshot_id=sid),
             policy=dict(version='isolated-paper-policy-v1',quote_max_age_ms=profile['quote_max_age_ms'],
                 evidence_max_age_ms=profile['evidence_max_age_ms'],participation_cap=str(execution['participation_cap']),

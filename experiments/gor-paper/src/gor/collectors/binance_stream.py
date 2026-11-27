@@ -1,4 +1,4 @@
-"""Bounded BTCUSDT diff-depth reconstruction and offline receipt replay.
+"""Bounded allowlisted diff-depth reconstruction and offline receipt replay.
 
 Only the price interval covered by the initial REST snapshot is exposed. Bytes
 are WebSocket message payloads (after protocol deframing), not TCP wire frames.
@@ -7,12 +7,13 @@ import base64
 from datetime import datetime
 from hashlib import sha256
 import json
-from gor.collectors.binance_spot import parse, _pairs, _bad_number
+from gor.collectors.binance_spot import parse, _pairs, _bad_number, BASE_URL, endpoints
 from gor.core.clock import ensure_utc, ClockError
+from gor.core.instruments import instrument, stream_url, symbol_from_url
 from gor.normalization.bybit_spot import decimal, millis
 
 VERSION = 'binance-stream-0.1.0'
-WS_URL = 'wss://data-stream.binance.vision/ws/btcusdt@depth@100ms'
+WS_URL = stream_url()
 MAX_FRAME_BYTES = 65536
 MAX_MESSAGES = 256
 MAX_TOTAL_BYTES = 2_000_000
@@ -45,10 +46,11 @@ def body_bytes(item):
     except (ValueError,KeyError,TypeError) as exc:
         raise StreamError('INVALID_RECEIPT:'+str(exc)) from exc
 
-def decode_frame(item):
+def decode_frame(item, symbol='BTCUSDT'):
     try:
         doc=json.loads(body_bytes(item).decode('utf8'),object_pairs_hook=_pairs,parse_constant=_bad_number,parse_float=_bad_number)
-        if not isinstance(doc,dict) or doc.get('e')!='depthUpdate' or doc.get('s')!='BTCUSDT':
+        instrument(symbol)
+        if not isinstance(doc,dict) or doc.get('e')!='depthUpdate' or doc.get('s')!=symbol:
             raise StreamError('WRONG_STREAM_EVENT')
         for key in ('U','u','E'):
             if type(doc.get(key)) is not int or not 0<=doc[key]<2**63:
@@ -71,8 +73,9 @@ def decode_frame(item):
         raise StreamError('INVALID_FRAME:'+str(exc)) from exc
 
 class Book:
-    def __init__(self,snapshot_body,snapshot_received_at):
-        result=parse('orderbook','BTCUSDT',200,snapshot_body)
+    def __init__(self,snapshot_body,snapshot_received_at,symbol='BTCUSDT'):
+        instrument(symbol);self.symbol=symbol
+        result=parse('orderbook',symbol,200,snapshot_body)
         if result.status!='VALID':raise StreamError('INVALID_SNAPSHOT')
         payload=result.events[0].content
         self.update_id=payload['lastUpdateId']
@@ -87,7 +90,7 @@ class Book:
     def apply(self,item,processed_at):
         try:
             if self.state=='INVALIDATED':raise StreamError('INVALIDATED')
-            at=timestamp(processed_at);rcv=timestamp(item['received_at']);d=decode_frame(item)
+            at=timestamp(processed_at);rcv=timestamp(item['received_at']);d=decode_frame(item,self.symbol)
             if rcv>at or self.snapshot_received_at>at:raise StreamError('FUTURE_RECEIPT')
             if self.last_checked_at and at<self.last_checked_at:raise StreamError('PROCESSING_TIME_REGRESSION')
             if self.last_observed_at and rcv<self.last_observed_at:raise StreamError('RECEIPT_TIME_REGRESSION')
@@ -123,15 +126,20 @@ class Book:
 def replay(packet):
     """Reconstruct the terminal book solely from hash-checked original messages."""
     try:
-        if packet['contract']!='gor-binance-stream-session-v1' or packet['url']!=WS_URL or packet['status']!='SYNCED':
+        symbol=symbol_from_url(packet['url'])
+        if packet['contract']!='gor-binance-stream-session-v1' or packet['status']!='SYNCED':
             raise StreamError('UNUSABLE_SESSION')
         frames=packet['frames'];snap=packet['snapshot'];at=timestamp(packet['processed_at'])
+        # Legacy BTC sessions predate URL receipts. Every new RLC snapshot must
+        # retain its instrument-specific REST request scope as well as bytes.
+        if (symbol!='BTCUSDT' or 'request_url' in snap) and snap.get('request_url')!=BASE_URL+endpoints(symbol)['orderbook']:
+            raise StreamError('SNAPSHOT_SCOPE_MISMATCH')
         if not isinstance(frames,list) or not 1<=len(frames)<=MAX_MESSAGES:raise StreamError('MESSAGE_COUNT_LIMIT')
         if snap['http_status']!=200:raise StreamError('SNAPSHOT_HTTP_ERROR')
         raw=body_bytes(snap);sr=timestamp(snap['received_at']);rq=timestamp(snap['requested_at'])
         if not timestamp(frames[0]['received_at'])<=rq<=sr<=at:raise StreamError('SNAPSHOT_ORDER')
-        b=Book(raw,sr)
-        if b.update_id<decode_frame(frames[0])['U']:raise StreamError('SNAPSHOT_TOO_OLD')
+        b=Book(raw,sr,symbol)
+        if b.update_id<decode_frame(frames[0],symbol)['U']:raise StreamError('SNAPSHOT_TOO_OLD')
         total=len(raw);previous=None
         for item in frames:
             total+=len(body_bytes(item))

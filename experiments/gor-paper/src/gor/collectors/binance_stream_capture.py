@@ -5,7 +5,8 @@ from contextlib import suppress
 from hashlib import sha256
 from pathlib import Path
 from websockets.asyncio.client import connect
-from gor.collectors.binance_spot import fetch, BASE_URL, ENDPOINTS
+from gor.collectors.binance_spot import fetch, BASE_URL, ENDPOINTS, endpoints
+from gor.core.instruments import instrument, stream_url, symbol_from_url, stream_version
 from gor.collectors.binance_stream import (Book, StreamError, receipt, replay, decode_frame,
     WS_URL, VERSION, MAX_FRAME_BYTES, MAX_MESSAGES, MAX_TOTAL_BYTES)
 from gor.core.canonical import canonical_json
@@ -17,12 +18,13 @@ SESSION_TIMEOUT = 15
 class FixedConnect(connect):
     def process_redirect(self,exc): return exc
 
-def _connect():
-    return FixedConnect(WS_URL,proxy=None,compression=None,ping_interval=None,
+def _connect(symbol='BTCUSDT'):
+    return FixedConnect(stream_url(symbol),proxy=None,compression=None,ping_interval=None,
                         open_timeout=5,close_timeout=1,max_size=MAX_FRAME_BYTES,max_queue=16,
                         user_agent_header='gor-binance-stream/0.1 (public read-only)')
 
 async def _session(session, *, clock, target_updates):
+    symbol=symbol_from_url(session['url'])
     snapshot_task=recv_task=None
     book=None
     total=0
@@ -31,12 +33,12 @@ async def _session(session, *, clock, target_updates):
         return receipt(data,clock.now())
     try:
         async with asyncio.timeout(SESSION_TIMEOUT):
-            async with _connect() as ws:
+            async with _connect(symbol) as ws:
                 first=await receive(ws)
                 session['frames'].append(first)
                 total=len(first['body_b64'])*3//4
-                decode_frame(first)
-                snapshot_task=asyncio.create_task(asyncio.to_thread(fetch,'orderbook','BTCUSDT',clock))
+                decode_frame(first,symbol)
+                snapshot_task=asyncio.create_task(asyncio.to_thread(fetch,'orderbook',symbol,clock))
                 recv_task=asyncio.create_task(receive(ws))
                 while not snapshot_task.done():
                     done,_=await asyncio.wait([snapshot_task,recv_task],return_when=asyncio.FIRST_COMPLETED)
@@ -45,14 +47,15 @@ async def _session(session, *, clock, target_updates):
                         if len(session['frames'])>=MAX_MESSAGES or total>MAX_TOTAL_BYTES:raise StreamError('BUFFER_LIMIT')
                         recv_task=asyncio.create_task(receive(ws))
                 res=snapshot_task.result()
-                if not res.ok_transport or res.error or res.request_url!=BASE_URL+ENDPOINTS['orderbook'] or res.http_status!=200:
+                if not res.ok_transport or res.error or res.request_url!=BASE_URL+endpoints(symbol)['orderbook'] or res.http_status!=200:
                     raise StreamError('SNAPSHOT_HTTP_OR_TRANSPORT_ERROR:'+str(res.http_status)+':'+str(res.error))
                 snap=receipt(res.body,res.received_at)
                 if snap['sha256']!=res.sha256_at_receipt:raise StreamError('SNAPSHOT_HASH')
                 snap.update(requested_at=res.requested_at,http_status=res.http_status)
+                if symbol!='BTCUSDT':snap['request_url']=res.request_url
                 session['snapshot']=snap;total+=len(res.body)
-                book=Book(res.body,res.received_at)
-                if book.update_id<decode_frame(first)['U']:raise StreamError('SNAPSHOT_TOO_OLD')
+                book=Book(res.body,res.received_at,symbol)
+                if book.update_id<decode_frame(first,symbol)['U']:raise StreamError('SNAPSHOT_TOO_OLD')
                 applied=0
                 for item in session['frames']:applied+=book.apply(item,clock.now())
                 while applied<target_updates:
@@ -83,15 +86,16 @@ async def _session(session, *, clock, target_updates):
         if book:book.invalidate()
         if cancelled:raise asyncio.CancelledError
 
-async def capture(folder, *, clock, target_updates=20):
+async def capture(folder, *, clock, target_updates=20, symbol='BTCUSDT'):
+    instrument(symbol)
     if type(target_updates) is not int or not 1<=target_updates<=100:raise ValueError('target_updates must be 1..100')
     folder.mkdir(parents=True,exist_ok=False)
-    report=dict(contract='gor-binance-stream-capture-v1',version=VERSION,started_at=clock.now(),
+    report=dict(contract='gor-binance-stream-capture-v1',version=stream_version(symbol),started_at=clock.now(),
                 collection_status='BLOCKED',current_feed='CLOSED',orders_sent=0,account_kyc='UNKNOWN',
                 fees='NOT_FETCHED',paper_execution='NOT_RUN',sessions=[])
     try:
         for attempt in range(2):
-            session=dict(contract='gor-binance-stream-session-v1',url=WS_URL,status='INITIALIZING',
+            session=dict(contract='gor-binance-stream-session-v1',url=stream_url(symbol),status='INITIALIZING',
                          snapshot=None,frames=[],book=None,attempt=attempt,processed_at=None)
             report['sessions'].append(session)
             try:
@@ -114,7 +118,8 @@ async def capture(folder, *, clock, target_updates=20):
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--out',type=Path,required=True)
-    args=ap.parse_args();report=asyncio.run(capture(args.out,clock=SystemClock()))
+    ap.add_argument('--symbol',default='BTCUSDT',choices=('BTCUSDT','RLCUSDT'))
+    args=ap.parse_args();report=asyncio.run(capture(args.out,clock=SystemClock(),symbol=args.symbol))
     print(canonical_json({k:report[k] for k in ('collection_status','current_feed','orders_sent','report_sha256')}))
     return 0 if report['collection_status']=='PASS' else 2
 

@@ -1,6 +1,6 @@
 """Disposable network worker; parent enforces the total request deadline.
 
-Only called with a fixed public endpoint key. No input URLs or credentials.
+Only called with a fixed public endpoint key and allowlisted symbol. No input URLs or credentials.
 No subprocesses, retries, private API or trading operations here.
 """
 import base64
@@ -8,15 +8,17 @@ import json
 import sys
 import urllib.error
 import urllib.request
-from gor.collectors.binance_spot import ENDPOINTS, BASE_URL, MAX_BYTES, TIMEOUT_S, SAFE_HEADERS, NoRedirect
+from gor.collectors.binance_spot import ENDPOINTS, BASE_URL, MAX_BYTES, TIMEOUT_S, SAFE_HEADERS, NoRedirect, endpoints
 
 
 def main():
     endpoint=sys.argv[1]
+    symbol=sys.argv[2] if len(sys.argv)>2 else 'BTCUSDT'
+    scoped=endpoints(symbol)
     if endpoint not in ENDPOINTS:
         raise ValueError('OUT_OF_SCOPE')
     status=None;headers={};body=b'';error=None
-    req=urllib.request.Request(BASE_URL+ENDPOINTS[endpoint],method='GET',headers={
+    req=urllib.request.Request(BASE_URL+scoped[endpoint],method='GET',headers={
         'User-Agent':'gor-binance/0.1 (read-only public data)',
         'Accept':'application/json','Accept-Encoding':'identity'})
     try:

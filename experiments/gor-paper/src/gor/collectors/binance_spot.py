@@ -17,6 +17,7 @@ import urllib.request
 from decimal import Decimal
 from gor.collectors.bybit_spot import HttpResult, ParseResult, _event
 from gor.core.clock import Clock, Stopwatch, ensure_utc
+from gor.core.instruments import INSTRUMENTS, instrument
 from gor.normalization.bybit_spot import decimal, millis, NormalizationError
 
 COLLECTOR_VERSION = 'binance-spot-collector-0.1.0'
@@ -24,12 +25,16 @@ PARSER_VERSION = 'binance-spot-parser-0.1.0'
 BASE_URL = 'https://data-api.binance.vision'
 MAX_BYTES = 1_000_000
 TIMEOUT_S = 10
-ENDPOINTS = {
-    'server_time': '/api/v3/time',
-    'exchange_info': '/api/v3/exchangeInfo?symbol=BTCUSDT',
-    'orderbook': '/api/v3/depth?symbol=BTCUSDT&limit=100',
-    'book_ticker': '/api/v3/ticker/bookTicker?symbol=BTCUSDT',
-}
+def endpoints(symbol='BTCUSDT'):
+    instrument(symbol)
+    return {
+        'server_time': '/api/v3/time',
+        'exchange_info': '/api/v3/exchangeInfo?symbol='+symbol,
+        'orderbook': '/api/v3/depth?symbol='+symbol+'&limit=100',
+        'book_ticker': '/api/v3/ticker/bookTicker?symbol='+symbol,
+    }
+
+ENDPOINTS = endpoints()
 SAFE_HEADERS = {'content-type','content-length','date','content-encoding','retry-after'}
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -56,21 +61,23 @@ class TransportResponse(io.BytesIO):
 
 
 def _open(request, timeout):
-    endpoint = next((k for k,v in ENDPOINTS.items() if BASE_URL+v == request.full_url),None)
-    if endpoint is None or request.get_method()!='GET':
+    scope = next(((k,symbol) for symbol in INSTRUMENTS for k,v in endpoints(symbol).items() if BASE_URL+v == request.full_url),None)
+    if scope is None or request.get_method()!='GET':
         raise ValueError('OUT_OF_SCOPE')
-    output = _run_worker([sys.executable,'-B','-m','gor.collectors.binance_http',endpoint],timeout=timeout)
+    endpoint,symbol=scope
+    output = _run_worker([sys.executable,'-B','-m','gor.collectors.binance_http',endpoint,symbol],timeout=timeout)
     return TransportResponse(json.loads(output))
 
 
 def _scope(endpoint, symbol):
-    if endpoint not in ENDPOINTS or symbol != 'BTCUSDT':
-        raise ValueError('Only declared public BTCUSDT endpoints are supported')
+    instrument(symbol)
+    if endpoint not in ENDPOINTS:
+        raise ValueError('Only declared public instrument endpoints are supported')
 
 
 def fetch(endpoint: str, symbol: str, clock: Clock) -> HttpResult:
     _scope(endpoint, symbol)
-    url = BASE_URL + ENDPOINTS[endpoint]
+    url = BASE_URL + endpoints(symbol)[endpoint]
     request = urllib.request.Request(url, method='GET', headers={
         'User-Agent':'gor-binance/0.1 (read-only public data)',
         'Accept':'application/json', 'Accept-Encoding':'identity'})
@@ -132,9 +139,10 @@ def _positive(value):
     return decimal(value)
 
 
-def validate_content(kind: str, content: dict) -> None:
+def validate_content(kind: str, content: dict, symbol='BTCUSDT') -> None:
     """Used at parse AND normalization; rehashed malformed payloads are rejected."""
-    if not isinstance(content,dict) or content.get('symbol')!='BTCUSDT':
+    identity=instrument(symbol)
+    if not isinstance(content,dict) or content.get('symbol')!=symbol:
         raise ValueError('SYMBOL_MISMATCH')
     if kind=='orderbook':
         update = content.get('lastUpdateId')
@@ -161,7 +169,7 @@ def validate_content(kind: str, content: dict) -> None:
         if values[0]>=values[2]:
             raise ValueError('CROSSED_OR_LOCKED_BOOK')
     elif kind=='universe':
-        if (content.get('baseAsset'),content.get('quoteAsset'),content.get('status'))!=('BTC','USDT','TRADING') or content.get('isSpotTradingAllowed') is not True:
+        if (content.get('baseAsset'),content.get('quoteAsset'),content.get('status'))!=(identity['base_asset'],identity['quote_asset'],'TRADING') or content.get('isSpotTradingAllowed') is not True:
             raise ValueError('INSTRUMENT_NOT_TRADING_SPOT')
         if not isinstance(content.get('filters'),list):
             raise ValueError('INVALID_FILTERS')
@@ -196,7 +204,7 @@ def parse(endpoint: str, symbol: str, http_status: int, body: bytes) -> ParseRes
             if not isinstance(items,list) or len(items)!=1:
                 raise ValueError('SINGLE_PAIR_REQUIRED')
             kind, content = 'universe',items[0]
-        validate_content(kind,content)
+        validate_content(kind,content,symbol)
         return ParseResult('VALID',[],None,[_event(kind,content)])
     except (ValueError,KeyError,TypeError,ArithmeticError,RecursionError) as exc:
         reason = str(exc) if isinstance(exc,NormalizationError) else type(exc).__name__
