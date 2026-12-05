@@ -6,9 +6,10 @@ Inputs must already be normalized, provenance-bearing order-book rows.
 No venue calls or database writes are performed here.
 """
 from datetime import timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 import json
+from math import isfinite
 from pathlib import Path
 
 from gor.core.canonical import canonical_json
@@ -53,7 +54,8 @@ def run_offline(scanner, *, symbol, history, rule, decision, later, root, config
     The profile/config hashes pin the virtual capital and risk policy.
     """
     def stop(status, reason, **detail):
-        return dict(status=status, reason=reason, paper_counts={"orders": 0, "fills": 0, "ledger": 0}, **detail)
+        return dict(status=status, reason=reason, paper_outcome="NOT_RUN",
+                    paper_counts={"orders": 0, "fills": 0, "ledger": 0}, **detail)
 
     risk, execution, profile = load_settings(root, config_hashes)
     if not profile or profile["mode"] != "PAPER_ONLY" or profile["real_orders_enabled"] is not False:
@@ -71,11 +73,28 @@ def run_offline(scanner, *, symbol, history, rule, decision, later, root, config
     if n["source_event_at"] is None or n["source_event_at"] > at:
         return stop("REFUSED", "INVALID_DECISION_EVENT_TIME")
     now = at.timestamp()
-    # Do not let a caller provide a second or later current tick.
-    if any(epoch >= now for epoch, _ in history):
+    # Materialize once: validation must not consume a one-shot iterator.
+    try:
+        preceding = []
+        for epoch, price in history:
+            if isinstance(epoch, bool) or isinstance(price, bool):
+                raise ValueError("boolean history")
+            if not (isfinite(epoch) and isfinite(price) and price > 0):
+                raise ValueError("invalid history")
+            preceding.append((float(epoch), float(price)))
+    except (TypeError, ValueError, OverflowError):
+        return stop("REFUSED", "INVALID_SCANNER_HISTORY")
+    if any(epoch >= now for epoch, _ in preceding):
         return stop("REFUSED", "NON_HISTORICAL_SCANNER_INPUT")
-    bid, ask = Decimal(n["bid"]), Decimal(n["ask"])
-    scan_history = [*history, (now, float((bid + ask) / 2))]
+    if n.get("bid") is None or n.get("ask") is None:
+        return stop("REFUSED", "MISSING_DECISION_QUOTE")
+    try:
+        bid, ask = Decimal(n["bid"]), Decimal(n["ask"])
+    except (TypeError, ValueError, InvalidOperation):
+        return stop("REFUSED", "INVALID_DECISION_QUOTE")
+    if not (bid.is_finite() and ask.is_finite() and 0 < bid < ask):
+        return stop("REFUSED", "INVALID_DECISION_QUOTE")
+    scan_history = [*preceding, (now, float((bid + ask) / 2))]
     quote = {"bidPrice": str(bid), "askPrice": str(ask)}
     # Fixed allocation/fees are simulation assumptions, not a trading instruction.
     capital = Decimal(profile["initial_cash_usd"])
@@ -123,5 +142,11 @@ def run_offline(scanner, *, symbol, history, rule, decision, later, root, config
     p = json.loads(paper)
     if any(d["signal_id"] != signal["signal_id"] for d in p["decisions"]):
         raise ValueError("PAPER decision lost verifier identity")
-    return dict(status="PASS", reason=None, **trace, paper_sha256=_hash(paper), paper_stream=paper,
+    terminals = [e["status"] for e in p["order_events"] if e["status"] in {"FILLED", "NO_FILL", "EXPIRED"}]
+    if len(terminals) != 1:
+        raise ValueError("PAPER did not return one terminal order outcome")
+    terminal = terminals[0]
+    outcome = "PARTIAL_FILL" if terminal == "EXPIRED" and p["paper_fills"] else terminal
+    return dict(status="PASS", reason=None, **trace, paper_outcome=outcome, paper_terminal_status=terminal,
+                paper_sha256=_hash(paper), paper_stream=paper,
                 paper_counts=dict(orders=len(p["paper_orders"]), fills=len(p["paper_fills"]), ledger=len(p["ledger_entries"])))
