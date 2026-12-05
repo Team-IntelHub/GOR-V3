@@ -1,4 +1,5 @@
 """Exercise the actual repository scanner and GOR verifier/PAPER while offline."""
+from dataclasses import replace
 from datetime import timedelta
 import importlib.util
 import json
@@ -22,12 +23,18 @@ SYMBOL = "RLCUSDT"
 
 
 def fixture(seconds):
-    p = packet_for(SYMBOL, seconds)
+    p = packet_for(SYMBOL, 0)
     at = AT + timedelta(seconds=seconds)
-    msg = json.loads(body_bytes(p["frames"][-1]))
-    msg["b"].append(["99.95", "20"])
-    msg["a"].append(["100.05", "20"])
-    p["frames"][-1] = receipt(json.dumps(msg, separators=(",", ":")).encode(), at)
+    frames = []
+    for i, original in enumerate(p["frames"]):
+        msg = json.loads(body_bytes(original))
+        msg["E"] = int(at.timestamp()*1000)
+        if i == len(p["frames"])-1:
+            msg["b"].append(["99.95", "20"])
+            msg["a"].append(["100.05", "20"])
+        frames.append(receipt(json.dumps(msg, separators=(",", ":")).encode(), at))
+    p["frames"] = frames
+    p["snapshot"]["requested_at"] = p["snapshot"]["received_at"] = p["processed_at"] = at
     ev, snap = records(p, processed_at=at)
     ev["supersedes_event_id"] = None
     key = canonical_json(dict(venue="binance", symbol=SYMBOL, type="spot"))
@@ -69,6 +76,7 @@ class ScannerBridgeTests(unittest.TestCase):
         r = self.invoke(self.later)
         self.assertEqual(r["status"],"PASS",r)
         self.assertEqual(r["verification_status"],"PASS")
+        self.assertEqual(r["paper_outcome"],"FILLED")
         p = json.loads(r["paper_stream"])
         signal, check = p["signals"][0],p["verifications"][0]
         self.assertEqual(signal["features"]["request_signal_id"],r["candidate_id"])
@@ -91,6 +99,7 @@ class ScannerBridgeTests(unittest.TestCase):
         self.assertEqual(r["verified_sha256"],yes["verified_sha256"])
         self.assertEqual(r["paper_counts"],{"orders":0,"fills":0,"ledger":0})
         self.assertNotIn("paper_stream",r)
+        self.assertEqual(r["paper_outcome"],"NOT_RUN")
 
     def test_flat_history_has_no_candidate(self):
         r = self.invoke(self.later,history=[(t,100.0) for t,_ in self.history])
@@ -107,3 +116,25 @@ class ScannerBridgeTests(unittest.TestCase):
         late = self.invoke(self.decision)
         self.assertEqual(late["reason"],"INVALID_LATER_EXECUTION_TIME")
         self.assertEqual(late["paper_counts"],{"orders":0,"fills":0,"ledger":0})
+
+    def test_one_shot_history_matches_list_including_candidate_id(self):
+        expected = self.invoke(self.later)
+        self.assertEqual(self.invoke(self.later, history=iter(self.history)), expected)
+
+    def test_missing_bid_or_ask_has_typed_refusal(self):
+        decision = self.decision
+        for key in ("bid", "ask"):
+            with self.subTest(key=key):
+                self.decision = replace(decision, normalized={**decision.normalized, key: None})
+                result = self.invoke(self.later)
+                self.assertEqual((result["status"], result["reason"]), ("REFUSED", "MISSING_DECISION_QUOTE"))
+                self.assertEqual(result["paper_outcome"], "NOT_RUN")
+                self.assertEqual(result["paper_counts"], {"orders": 0, "fills": 0, "ledger": 0})
+
+    def test_pass_verification_can_end_with_no_fill_before_latency(self):
+        r = self.invoke(fixture(0.1))
+        self.assertEqual((r["status"], r["verification_status"]), ("PASS", "PASS"))
+        self.assertEqual(r["paper_outcome"], "NO_FILL")
+        self.assertEqual(r["paper_terminal_status"], "NO_FILL")
+        self.assertEqual((r["paper_counts"]["orders"], r["paper_counts"]["fills"]), (1, 0))
+        self.assertIn("NO_FILL", {e["status"] for e in json.loads(r["paper_stream"])["order_events"]})
